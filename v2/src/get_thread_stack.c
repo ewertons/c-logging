@@ -66,8 +66,8 @@ static void snprintf_fallback_impl(char** destination, size_t* destination_size,
     va_end(args);
 }
 
-#if defined(_MSC_VER)
-/*this function only exists for Windows machines*/
+#if defined(_MSC_VER) && defined(_WIN64)
+/*this function only exists for 64-bit Windows machines (x64 and ARM64)*/
 /*the function does the following
 1) parameter validation
 2) call SymInitialize for the current process
@@ -606,6 +606,39 @@ void get_thread_stack_deinit(void)
     {
         /*do nothing*/
     }
+}
+
+#elif defined(_MSC_VER) && defined(_M_IX86)
+/*x86 (32-bit Windows): stack walking uses different unwind APIs not available on x86.
+  Provide no-op stubs.*/
+
+int get_thread_stack_init(void)
+{
+    return 0;
+}
+
+void get_thread_stack(DWORD threadId, char* destination, size_t destinationSize)
+{
+    (void)threadId;
+
+    if ((destination == NULL) || (destinationSize == 0))
+    {
+        (void)printf("invalid parameter: destination=%p, destinationSize=%zu\n", destination, destinationSize);
+    }
+    else
+    {
+        (void)snprintf(destination, destinationSize, "stack walking not supported on x86");
+    }
+}
+
+void get_thread_stack_refresh_module_list(void)
+{
+    /*no-op on x86*/
+}
+
+void get_thread_stack_deinit(void)
+{
+    /*do nothing*/
 }
 
 #elif defined(__linux__) || defined(__APPLE__)
